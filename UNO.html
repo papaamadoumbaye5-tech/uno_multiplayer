@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNO MULTIPLAYER | Papa Amadou Mbaye</title>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #10121b;
+    color: white;
+    min-height: 100vh;
+}
+
+header {
+    text-align: center;
+    padding: 25px;
+    background: #191d2c;
+    border-bottom: 2px solid #ff334d;
+}
+
+header h1 {
+    font-size: 35px;
+    color: #ff334d;
+    letter-spacing: 4px;
+}
+
+header p {
+    margin-top: 8px;
+    color: #aaa;
+}
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    padding: 25px;
+}
+
+.menu {
+    text-align: center;
+    margin-top: 50px;
+}
+
+.menu h2 {
+    font-size: 28px;
+    margin-bottom: 15px;
+}
+
+.menu p {
+    color: #aaa;
+    margin-bottom: 25px;
+}
+
+input {
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #252a3c;
+    color: white;
+    margin: 8px;
+    width: 230px;
+    text-align: center;
+    font-size: 16px;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 13px 22px;
+    cursor: pointer;
+    font-weight: bold;
+    margin: 7px;
+    transition: .2s;
+}
+
+button:hover {
+    transform: scale(1.05);
+}
+
+.primary {
+    background: #ff334d;
+    color: white;
+}
+
+.secondary {
+    background: #343b55;
+    color: white;
+}
+
+.game {
+    display: none;
+    text-align: center;
+}
+
+.room {
+    color: #ffcc33;
+    margin: 15px;
+}
+
+.players {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin: 25px 0;
+}
+
+.player {
+    background: #20263a;
+    padding: 15px 25px;
+    border-radius: 12px;
+    min-width: 120px;
+}
+
+.player.active {
+    border: 2px solid #ffcc33;
+    color: #ffcc33;
+}
+
+.table {
+    background: #176c48;
+    border-radius: 25px;
+    padding: 35px 15px;
+    margin: 20px auto;
+    min-height: 220px;
+    max-width: 700px;
+}
+
+.cards {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+.card {
+    width: 75px;
+    height: 110px;
+    border: 4px solid white;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: bold;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 8px #0005;
+    transition: .2s;
+}
+
+.card:hover {
+    transform: translateY(-12px);
+}
+
+.red { background: #ed2939; }
+.blue { background: #1769db; }
+.green { background: #159447; }
+.yellow { background: #e9b91c; color: #222; }
+.wild { background: linear-gradient(135deg, red, blue, green, yellow); }
+
+.hand-title {
+    margin-top: 30px;
+    color: #ffcc33;
+}
+
+.status {
+    margin: 15px;
+    color: #ffcc33;
+    font-size: 18px;
+}
+
+#roomInfo {
+    color: #ffcc33;
+    font-weight: bold;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+    margin-top: 40px;
+}
+
+.hidden {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>UNO</h1>
+    <p>MULTIPLAYER ONLINE</p>
+</header>
+
+<div class="container">
+
+<div class="menu" id="menu">
+
+    <h2>Bienvenue dans UNO !</h2>
+    <p>Défie tes amis et deviens le champion.</p>
+
+    <br>
+
+    <button class="primary" onclick="createRoom()">
+        CRÉER UN SALON
+    </button>
+
+    <br>
+
+    <input type="text" id="roomCode"
+    placeholder="Code du salon">
+
+    <br>
+
+    <button class="secondary" onclick="joinRoom()">
+        REJOINDRE UN SALON
+    </button>
+
+    <p id="message"></p>
+
+</div>
+
+<div class="game" id="game">
+
+    <h2>PARTIE EN COURS</h2>
+
+    <div class="room">
+        SALON : <span id="roomInfo"></span>
+    </div>
+
+    <div class="players" id="players"></div>
+
+    <div class="table">
+
+        <h3>CARTE AU CENTRE</h3>
+
+        <div class="cards" id="centerCard"></div>
+
+        <div class="status" id="status">
+            En attente...
+        </div>
+
+    </div>
+
+    <button class="primary" onclick="drawCard()">
+        PIOCHER UNE CARTE
+    </button>
+
+    <h3 class="hand-title">TES CARTES</h3>
+
+    <div class="cards" id="hand"></div>
+
+    <button class="secondary" onclick="sayUno()">
+        UNO !
+    </button>
+
+</div>
+
+</div>
+
+<footer>
+    <p>UNO MULTIPLAYER © 2027</p>
+    <p>Créé par Papa Amadou Mbaye</p>
+</footer>
+
+<script>
+
+let peer;
+let connections = [];
+let hostConnection = null;
+let isHost = false;
+let room = "";
+let myName = "Joueur";
+let gameState = null;
+let myId = "";
+
+function message(text) {
+    document.getElementById("message").innerText = text;
+}
+
+function randomCode() {
+    return Math.random().toString(36)
+    .substring(2, 7).toUpperCase();
+}
+
+function createDeck() {
+
+    let deck = [];
+    let colors = ["red", "blue", "green", "yellow"];
+
+    colors.forEach(color => {
+
+        deck.push({color, value:"0"});
+
+        for(let i=1;i<=9;i++) {
+            deck.push({color, value:String(i)});
+            deck.push({color, value:String(i)});
+        }
+
+        ["+2","PASS","REV"].forEach(value => {
+            deck.push({color,value});
+            deck.push({color,value});
+        });
+
+    });
+
+    for(let i=0;i<4;i++) {
+        deck.push({color:"wild",value:"W"});
+        deck.push({color:"wild",value:"+4"});
+    }
+
+    return deck.sort(() => Math.random()-0.5);
+}
+
+function createRoom() {
+
+    room = randomCode();
+    isHost = true;
+    myId = "host";
+
+    peer = new Peer("papa-uno-" + room.toLowerCase());
+
+    peer.on("open", () => {
+
+        document.getElementById("roomInfo").innerText = room;
+
+        gameState = {
+            players: [],
+            deck: createDeck(),
+            discard: [],
+            turn: 0,
+            direction: 1,
+            started: false
+        };
+
+        addPlayer("Papa Amadou");
+
+        showGame();
+
+    });
+
+    peer.on("connection", conn => {
+
+        connections.push(conn);
+
+        conn.on("data", data => {
+
+            if(data.type === "JOIN") {
+
+                if(gameState.players.length >= 4) {
+                    conn.send({type:"ERROR",text:"Salon complet"});
+                    return;
+                }
+
+                if(gameState.started) {
+                    conn.send({type:"ERROR",text:"Partie déjà commencée"});
+                    return;
+                }
+
+                addPlayer(data.name, conn.peer);
+
+                conn.send({
+                    type:"WELCOME",
+                    id:conn.peer,
+                    room:room
+                });
+
+                updatePlayers();
+                broadcast();
+
+            }
+
+            if(data.type === "PLAY") {
+                playCard(conn.peer,data.index,data.color);
+            }
+
+            if(data.type === "DRAW") {
+                drawForPlayer(conn.peer);
+            }
+
+            if(data.type === "START" && isHost) {
+                startGame();
+            }
+
+            if(data.type === "UNO") {
+                broadcast();
+            }
+
+        });
+
+    });
+
+    peer.on("error", err => {
+        message("Erreur : " + err.type);
+    });
+
+}
+
+function addPlayer(name,id="host") {
+
+    gameState.players.push({
+        id:id,
+        name:name,
+        hand:[],
+        uno:false
+    });
+
+}
+
+function joinRoom() {
+
+    room = document.getElementById("roomCode")
+    .value.trim().toUpperCase();
+
+    if(!room) {
+        message("Entre un code de salon !");
+        return;
+    }
+
+    myName = prompt("Ton pseudo :") || "Joueur";
+
+    peer = new Peer();
+
+    peer.on("open", id => {
+
+        myId = id;
+
+        hostConnection = peer.connect(
+            "papa-uno-" + room.toLowerCase()
+        );
+
+        hostConnection.on("open", () => {
+
+            hostConnection.send({
+                type:"JOIN",
+                name:myName
+            });
+
+            document.getElementById("roomInfo")
+            .innerText = room;
+
+            showGame();
+
+        });
+
+        hostConnection.on("data", data => {
+
+            if(data.type === "WELCOME") {
+                myId = data.id;
+            }
+
+            if(data.type === "ERROR") {
+                alert(data.text);
+            }
+
+            if(data.type === "STATE") {
+                gameState = data.state;
+                updateDisplay();
+            }
+
+        });
+
+    });
+
+}
+
+function showGame() {
+
+    document.getElementById("menu").style.display="none";
+    document.getElementById("game").style.display="block";
+
+    updateDisplay();
+
+}
+
+function startGame() {
+
+    if(!isHost) return;
+
+    if(gameState.players.length < 2) {
+        alert("Il faut au moins 2 joueurs !");
+        return;
+    }
+
+    gameState.deck = createDeck();
+
+    gameState.players.forEach(player => {
+
+        player.hand = gameState.deck.splice(0,7);
+
+    });
+
+    gameState.discard = [
+        gameState.deck.pop()
+    ];
+
+    gameState.turn = 0;
+    gameState.started = true;
+
+    broadcast();
+
+}
+
+function updatePlayers() {
+
+    let html = "";
+
+    gameState.players.forEach((p,i) => {
+
+        html += `
+        <div class="player">
+            ${p.name}
+            <br>
+            ${p.hand.length} cartes
+        </div>`;
+
+    });
+
+    document.getElementById("players").innerHTML = html;
+
+}
+
+function updateDisplay() {
+
+    if(!gameState) return;
+
+    updatePlayers();
+
+    let current = gameState.players[gameState.turn];
+
+    document.getElementById("status").innerText =
+    gameState.started ?
+    "Au tour de : " + current.name :
+    "En attente du lancement de la partie.";
+
+    let top = gameState.discard[gameState.discard.length-1];
+
+    if(top) {
+
+        document.getElementById("centerCard").innerHTML =
+        `<div class="card ${top.color}">${top.value}</div>`;
+
+    }
+
+    let player = gameState.players.find(p => p.id === myId);
+
+    if(player) {
+
+        document.getElementById("hand").innerHTML =
+        player.hand.map((card,index) => `
+        <div class="card ${card.color}"
+        onclick="playMyCard(${index})">
+        ${card.value}
+        </div>
+        `).join("");
+
+    }
+
+    if(isHost && !gameState.started) {
+
+        document.getElementById("status").innerHTML +=
+        '<br><button class="primary" onclick="startGame()">COMMENCER</button>';
+
+    }
+
+}
+
+function broadcast() {
+
+    if(!isHost) return;
+
+    connections.forEach(conn => {
+
+        if(conn.open) {
+            conn.send({
+                type:"STATE",
+                state:gameState
+            });
+        }
+
+    });
+
+    updateDisplay();
+
+}
+
+function playMyCard(index) {
+
+    if(!gameState || !gameState.started) return;
+
+    if(isHost) {
+
+        playCard(myId,index);
+
+    } else if(hostConnection && hostConnection.open) {
+
+        hostConnection.send({
+            type:"PLAY",
+            index:index
+        });
+
+    }
+
+}
+
+function playCard(id,index,chosenColor) {
+
+    if(!isHost || !gameState.started) return;
+
+    let player = gameState.players[gameState.turn];
+
+    if(player.id !== id) return;
+
+    let card = player.hand[index];
+
+    if(!card) return;
+
+    let top = gameState.discard[gameState.discard.length-1];
+
+    if(card.color !== "wild" &&
+       card.color !== top.color &&
+       card.value !== top.value) {
+
+        return;
+
+    }
+
+    if(card.color === "wild" && !chosenColor) {
+
+        chosenColor = prompt(
+            "Choisis une couleur : red, blue, green ou yellow"
+        );
+
+        if(!["red","blue","green","yellow"].includes(chosenColor)) {
+            return;
+        }
+
+    }
+
+    player.hand.splice(index,1);
+
+    if(card.color === "wild") {
+        card = {...card,color:chosenColor};
+    }
+
+    gameState.discard.push(card);
+
+    if(player.hand.length === 0) {
+
+        alert(player.name + " A GAGNÉ LA PARTIE !");
+
+        gameState.started = false;
+        broadcast();
+        return;
+
+    }
+
+    if(card.value === "REV") {
+
+        gameState.direction *= -1;
+
+    }
+
+    if(card.value === "PASS") {
+
+        nextTurn();
+
+    }
+
+    if(card.value === "+2" || card.value === "+4") {
+
+        let next = getNextPlayer();
+
+        for(let i=0;i<(card.value === "+2" ? 2 : 4);i++) {
+
+            if(gameState.deck.length > 0) {
+                next.hand.push(gameState.deck.pop());
+            }
+
+        }
+
+        nextTurn();
+
+    } else if(card.value !== "PASS") {
+
+        nextTurn();
+
+    }
+
+    broadcast();
+
+}
+
+function getNextPlayer() {
+
+    let index = (
+        gameState.turn + gameState.direction +
+        gameState.players.length
+    ) % gameState.players.length;
+
+    return gameState.players[index];
+
+}
+
+function nextTurn() {
+
+    gameState.turn = (
+        gameState.turn + gameState.direction +
+        gameState.players.length
+    ) % gameState.players.length;
+
+}
+
+function drawCard() {
+
+    if(!gameState || !gameState.started) return;
+
+    if(isHost) {
+
+        drawForPlayer(myId);
+
+    } else if(hostConnection) {
+
+        hostConnection.send({type:"DRAW"});
+
+    }
+
+}
+
+function drawForPlayer(id) {
+
+    if(!isHost || !gameState.started) return;
+
+    let player = gameState.players[gameState.turn];
+
+    if(player.id !== id) return;
+
+    if(gameState.deck.length === 0) {
+
+        let top = gameState.discard.pop();
+
+        gameState.deck = gameState.discard.sort(
+            () => Math.random()-0.5
+        );
+
+        gameState.discard = [top];
+
+    }
+
+    player.hand.push(gameState.deck.pop());
+
+    nextTurn();
+
+    broadcast();
+
+}
+
+function sayUno() {
+
+    alert("UNO !");
+
+}
+
+</script>
+
+</body>
+</html>s
